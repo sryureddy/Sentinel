@@ -88,13 +88,17 @@ def _is_local_location(value: str) -> bool:
 
 
 def _validate_repository_location(value: str) -> None:
-    if any(ch.isspace() for ch in value) or any(ord(ch) < 32 for ch in value):
-        raise ValueError("repository location must not contain whitespace or control characters")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
+        raise ValueError("repository location must not contain control characters")
 
     if _is_local_location(value):
+        # Spaces are legitimate in filesystem paths (e.g. "C:\Users\first last\repo").
         if value.lower().startswith("file://") and not urlsplit(value).path:
             raise ValueError("file URL must include a path")
         return
+
+    if any(ch.isspace() for ch in value):
+        raise ValueError("repository URL must not contain whitespace")
 
     if "://" in value:
         parts = urlsplit(value)

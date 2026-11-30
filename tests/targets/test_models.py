@@ -73,6 +73,10 @@ def test_missing_required_fields(field: str) -> None:
         "https://github.com/org/repo?ref=main",
         "https://github.com/org/repo#readme",
         "https://github.com/org/repo\nmalicious",
+        "https://github.com/org/my repo",
+        "git@github.com:org/my repo.git",
+        "/srv/git/repo\x00",
+        "C:\\repos\\pro\nject",
     ],
 )
 def test_invalid_repository_url(url: str) -> None:
@@ -85,6 +89,8 @@ def test_invalid_repository_url(url: str) -> None:
     [
         "/srv/git/repo",
         "C:\\repos\\project",
+        "C:\\Users\\first last\\repos\\project",
+        "/home/first last/repo",
         "file:///srv/git/repo",
     ],
 )
