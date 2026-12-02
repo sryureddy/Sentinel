@@ -1,0 +1,66 @@
+name: API Contract
+
+# Fails when the committed frontend API types (frontend/src/api/schema.d.ts) no longer
+# match the backend OpenAPI document. Fix by running `npm run generate:api` in frontend/.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "frontend/src/api/**"
+      - "frontend/scripts/**"
+      - "frontend/package.json"
+      - "frontend/package-lock.json"
+      - ".github/workflows/api-contract.yml"
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "frontend/src/api/**"
+      - "frontend/scripts/**"
+      - "frontend/package.json"
+      - "frontend/package-lock.json"
+      - ".github/workflows/api-contract.yml"
+
+jobs:
+  check-api-types:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+
+      - name: Set up Python
+        run: uv python install
+
+      - name: Install backend dependencies
+        run: uv sync --dev
+
+      - name: Export OpenAPI document
+        run: uv run python -m backend.scripts.export_openapi frontend/openapi.json
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Check generated API types are up to date
+        working-directory: frontend
+        run: npm run check:api -- ./openapi.json
+
+      - name: Type-check frontend against the contract
+        working-directory: frontend
+        run: npm run typecheck

@@ -42,6 +42,8 @@ browser, so never put secrets in them.
 | `npm run typecheck`    | Run the TypeScript compiler without emitting  |
 | `npm run test`         | Run the test suite once                       |
 | `npm run test:watch`   | Run tests in watch mode                       |
+| `npm run generate:api` | Regenerate API types from the backend         |
+| `npm run check:api`    | Fail if the API types are out of date         |
 
 ## Tooling
 
@@ -96,3 +98,45 @@ dark value; use the tokens instead of raw palette colors so both themes stay con
 
 The theme follows the operating system by default. Users can override it with the theme
 selector; the choice is saved in `localStorage` under `sentinel.theme`.
+
+## API types
+
+TypeScript types for the backend API are generated from the backend's OpenAPI document
+with [`openapi-typescript`](https://openapi-ts.dev/) and committed to
+`src/api/schema.d.ts`. Do not edit that file by hand.
+
+Import API types from `src/api/types.ts`, which gives them friendly names
+(`Finding`, `Scan`, `RepositoryTarget`, ...). If the backend renames or removes something the
+frontend uses, `npm run typecheck` and `npm run build` fail instead of the app breaking at
+runtime.
+
+### Regenerating after a backend change
+
+Either generate from a running backend (default `http://localhost:8000/openapi.json`):
+
+```bash
+npm run generate:api
+```
+
+or export the document without starting the server (from the repository root), then generate
+from the file:
+
+```bash
+uv run python -m backend.scripts.export_openapi frontend/openapi.json
+cd frontend
+npm run generate:api -- ./openapi.json
+```
+
+`openapi.json` is git-ignored; commit only `src/api/schema.d.ts`. You can also set the source
+with the `OPENAPI_SOURCE` environment variable.
+
+### Drift check
+
+The `API Contract` workflow (`.github/workflows/api-contract.yml`) runs on changes to the
+backend or to the frontend API files. It exports the OpenAPI document, runs
+`npm run check:api`, and type-checks the frontend. If it fails, a backend change was made
+without regenerating the types: run the commands above and commit `src/api/schema.d.ts`.
+
+`openapi-typescript` declares TypeScript 5 as its peer dependency; `package.json` uses an
+`overrides` entry to run it with the project's TypeScript 6, whose compiler API is
+compatible.

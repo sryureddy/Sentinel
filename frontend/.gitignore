@@ -30,3 +30,6 @@ dist-ssr
 
 # Test coverage
 coverage
+
+# Exported backend OpenAPI document (input to npm run generate:api)
+openapi.json
