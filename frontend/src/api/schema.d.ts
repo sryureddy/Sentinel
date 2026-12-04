@@ -261,6 +261,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Users */
+        get: operations["list_users_api_v1_users_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{user_id}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update User Role */
+        patch: operations["update_user_role_api_v1_users__user_id__role_patch"];
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -500,6 +534,15 @@ export interface components {
             default_branch?: string | null;
         };
         /**
+         * Role
+         * @enum {string}
+         */
+        Role: "admin" | "analyst" | "viewer";
+        /** RoleUpdateRequest */
+        RoleUpdateRequest: {
+            role: components["schemas"]["Role"];
+        };
+        /**
          * ScanCreateRequest
          * @description Request body for starting a scan of a registered repository target.
          */
@@ -630,6 +673,11 @@ export interface components {
             token_type: string;
             /** Expires In */
             expires_in: number;
+        };
+        /** UserListResponse */
+        UserListResponse: {
+            /** Items */
+            items: components["schemas"]["UserResponse"][];
         };
         /** UserResponse */
         UserResponse: {
@@ -801,6 +849,20 @@ export interface operations {
                     "application/json": components["schemas"]["FindingListResponse"];
                 };
             };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -832,6 +894,20 @@ export interface operations {
                     "application/json": components["schemas"]["FindingSummaryResponse"];
                 };
             };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -862,6 +938,20 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FindingResponse"];
                 };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -897,6 +987,20 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FindingResponse"];
                 };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Finding not found */
             404: {
@@ -947,6 +1051,20 @@ export interface operations {
                     "application/json": components["schemas"]["FindingResponse"];
                 };
             };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Finding not found */
             404: {
                 headers: {
@@ -989,6 +1107,20 @@ export interface operations {
                     "application/json": components["schemas"]["FindingEventResponse"];
                 };
             };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Finding not found */
             404: {
                 headers: {
@@ -1026,6 +1158,20 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FindingEventListResponse"];
                 };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Finding not found */
             404: {
@@ -1068,6 +1214,20 @@ export interface operations {
                     "application/json": components["schemas"]["ScanListResponse"];
                 };
             };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -1101,6 +1261,20 @@ export interface operations {
                     "application/json": components["schemas"]["ScanResponse"];
                 };
             };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -1132,6 +1306,20 @@ export interface operations {
                     "application/json": components["schemas"]["ScanStatusResponse"];
                 };
             };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -1161,6 +1349,20 @@ export interface operations {
                     "application/json": components["schemas"]["TargetListResponse"];
                 };
             };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     register_target_api_v1_targets_post: {
@@ -1184,6 +1386,20 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RepositoryTarget"];
                 };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -1215,6 +1431,117 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RepositoryTarget"];
                 };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_users_api_v1_users_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserListResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_user_role_api_v1_users__user_id__role_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description User not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admins cannot change their own role */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -15,6 +15,8 @@ from backend.app.api.v1.schemas.finding import (
     FindingStatusUpdateRequest,
     FindingSummaryResponse,
 )
+from backend.app.auth.dependencies import AUTH_RESPONSES, require_permission
+from backend.app.auth.roles import Permission
 from backend.app.database import get_db
 from backend.app.findings.lifecycle import InvalidFindingTransitionError
 from backend.app.findings.service import (
@@ -24,8 +26,14 @@ from backend.app.findings.service import (
     FindingServiceError,
 )
 from backend.app.models.finding import OWNER_MAX_LENGTH, FindingSource, FindingStatus, Severity
+from backend.app.models.user import User
 
-router = APIRouter(prefix="/findings", tags=["findings"])
+router = APIRouter(
+    prefix="/findings",
+    tags=["findings"],
+    dependencies=[Depends(require_permission(Permission.READ))],
+    responses=AUTH_RESPONSES,
+)
 
 MAX_LIMIT = 200
 UNAVAILABLE_DETAIL = "Findings are temporarily unavailable"
@@ -109,9 +117,12 @@ def update_finding_status(
     finding_id: UUID,
     body: FindingStatusUpdateRequest,
     service: FindingService = Depends(get_finding_service),
+    user: User = Depends(require_permission(Permission.FINDING_TRIAGE)),
 ) -> FindingResponse:
     try:
-        finding = service.change_status(finding_id, body.status, comment=body.comment)
+        finding = service.change_status(
+            finding_id, body.status, comment=body.comment, actor=user.email
+        )
     except FindingNotFoundError:
         raise HTTPException(status_code=404, detail="Finding not found") from None
     except InvalidFindingTransitionError as exc:
@@ -133,9 +144,10 @@ def update_finding_owner(
     finding_id: UUID,
     body: FindingOwnerUpdateRequest,
     service: FindingService = Depends(get_finding_service),
+    user: User = Depends(require_permission(Permission.FINDING_TRIAGE)),
 ) -> FindingResponse:
     try:
-        finding = service.change_owner(finding_id, body.owner)
+        finding = service.change_owner(finding_id, body.owner, actor=user.email)
     except FindingNotFoundError:
         raise HTTPException(status_code=404, detail="Finding not found") from None
     except FindingServiceError:
@@ -153,9 +165,10 @@ def add_finding_note(
     finding_id: UUID,
     body: FindingNoteCreateRequest,
     service: FindingService = Depends(get_finding_service),
+    user: User = Depends(require_permission(Permission.FINDING_TRIAGE)),
 ) -> FindingEventResponse:
     try:
-        event = service.add_note(finding_id, body.note)
+        event = service.add_note(finding_id, body.note, actor=user.email)
     except FindingNotFoundError:
         raise HTTPException(status_code=404, detail="Finding not found") from None
     except FindingServiceError:

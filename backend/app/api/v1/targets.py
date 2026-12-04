@@ -4,19 +4,31 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
 from backend.app.api.v1.schemas.target import TargetListResponse
+from backend.app.auth.dependencies import AUTH_RESPONSES, require_permission
+from backend.app.auth.roles import Permission
 from backend.app.database import get_db
 from backend.app.targets.models import RepositoryTarget
 from backend.app.targets.postgres_store import PostgresTargetStore
 from backend.app.targets.store import TargetAlreadyExistsError, TargetStore
 
-router = APIRouter(prefix="/targets", tags=["targets"])
+router = APIRouter(
+    prefix="/targets",
+    tags=["targets"],
+    dependencies=[Depends(require_permission(Permission.READ))],
+    responses=AUTH_RESPONSES,
+)
 
 
 def get_target_store(db: Session = Depends(get_db)) -> TargetStore:
     return PostgresTargetStore(db)
 
 
-@router.post("", response_model=RepositoryTarget, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=RepositoryTarget,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_permission(Permission.TARGET_MANAGE))],
+)
 def register_target(
     target: RepositoryTarget,
     request: Request,

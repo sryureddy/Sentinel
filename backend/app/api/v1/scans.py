@@ -20,6 +20,8 @@ from backend.app.api.v1.schemas.scan import (
     ScanStatusResponse,
 )
 from backend.app.api.v1.targets import get_target_store
+from backend.app.auth.dependencies import AUTH_RESPONSES, require_permission
+from backend.app.auth.roles import Permission
 from backend.app.database import SessionLocal
 from backend.app.findings.persistence import SessionFindingRecorder
 from backend.app.scans.configuration import ScannerRegistry, default_scanner_registry
@@ -37,7 +39,12 @@ from backend.app.scans.service import (
 from backend.app.scans.store import ScanStore, ScanStoreError
 from backend.app.targets.store import TargetStore
 
-router = APIRouter(prefix="/scans", tags=["scans"])
+router = APIRouter(
+    prefix="/scans",
+    tags=["scans"],
+    dependencies=[Depends(require_permission(Permission.READ))],
+    responses=AUTH_RESPONSES,
+)
 
 MAX_LIMIT = 200
 UNAVAILABLE_DETAIL = "Scan storage is unavailable"
@@ -71,6 +78,7 @@ def get_scan_service(
     "",
     response_model=ScanResponse,
     status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(require_permission(Permission.SCAN_START))],
 )
 def start_scan(
     payload: ScanCreateRequest,

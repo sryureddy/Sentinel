@@ -43,6 +43,7 @@ The following capabilities have been established in the project:
 - Findings API
 - Repository scan targets API
 - Scan history API
+- Token authentication and role-based access control (admin, analyst, viewer)
 
 ### Frontend Foundation
 - Frontend application bootstrap
@@ -61,7 +62,6 @@ The following areas are part of the broader project roadmap and should not be co
 - Kubernetes and CI/CD scanning
 - AI-assisted classification and context analysis
 - Ownership mapping and remediation recommendations
-- Authentication and role-based access control
 - Advanced dashboard visualizations
 - Compliance reporting and notifications
 
@@ -144,6 +144,12 @@ pip install -r requirements.txt
 
 Configure the required environment variables and database connection according to the backend configuration before running the application.
 
+Create the first admin account (prompts for a password). Self-registered accounts are read-only viewers until an admin promotes them:
+
+```bash
+uv run python -m backend.scripts.manage_users create admin@example.com --role admin
+```
+
 ### Frontend setup
 
 ```bash
@@ -179,7 +185,7 @@ Sentinel is under active development.
 - AWS, Kubernetes, and other cloud integrations remain planned work.
 - Advanced AI-assisted analysis and governance capabilities are not yet complete.
 - Frontend development is ongoing.
-- Authentication, authorization, and production deployment capabilities should not be assumed to be complete.
+- Production deployment capabilities should not be assumed to be complete.
 
 Check the open GitHub issues and project roadmap for current development status.
 

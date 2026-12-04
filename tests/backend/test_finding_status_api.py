@@ -17,6 +17,9 @@ from backend.app.models.finding_event import (
     FindingEvent,
     FindingEventType,
 )
+from tests.auth_helpers import ADMIN_EMAIL
+
+pytestmark = pytest.mark.usefixtures("admin_user")
 
 
 def make_finding(status: FindingStatus = FindingStatus.DISCOVERED) -> Finding:
@@ -222,7 +225,7 @@ def test_events_follow_status_changes(use_service) -> None:
     }
     assert items[1]["type"] == "status_changed"
     assert items[1]["finding_id"] == str(finding.id)
-    assert items[1]["actor"] == "system"
+    assert items[1]["actor"] == ADMIN_EMAIL
     assert items[1]["comment"] == "Verified"
     assert items[0]["comment"] is None
 

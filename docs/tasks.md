@@ -60,7 +60,7 @@ This document tracks the implementation progress of Sentinel. Tasks are organize
 - [ ] User registration
 - [ ] User login
 - [ ] JWT authentication
-- [ ] Role-based access control
+- [x] Role-based access control
 
 ---
 

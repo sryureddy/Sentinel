@@ -19,6 +19,8 @@ from backend.app.scans.models import ScanExecution, ScanExecutionStatus, ScanJob
 from backend.app.scans.postgres_store import INTERRUPTED_ERROR, PostgresScanStore
 from backend.app.scans.store import ScanRecord, ScanStoreError
 
+pytestmark = pytest.mark.usefixtures("admin_user")
+
 TARGET_ID = "payments"
 
 

@@ -26,17 +26,20 @@ from sqlalchemy.pool import StaticPool
 
 from backend.app.api.v1.scans import get_finding_recorder, get_scan_store, get_scanner_registry
 from backend.app.api.v1.targets import get_target_store
+from backend.app.auth.roles import Role
 from backend.app.config import settings
 from backend.app.database import get_db
 from backend.app.findings.persistence import SessionFindingRecorder
 from backend.app.main import app
 from backend.app.models.base import Base
 from backend.app.models.finding import Finding
+from backend.app.models.finding_event import FindingEvent
 from backend.app.models.secret import Secret
 from backend.app.scanners.models import RawSecretType, ScanInput, ScannerMetadata, ScanResult
 from backend.app.scans.configuration import ScannerRegistry, default_scanner_registry
 from backend.app.scans.store import InMemoryScanStore
 from backend.app.targets.store import InMemoryTargetStore
+from tests.auth_helpers import bearer, create_user
 
 # A fake AWS access key with enough entropy for gitleaks' aws-access-token rule to fire.
 # Assembled at runtime so secret scanners don't flag this source file.
@@ -106,8 +109,12 @@ def client(session_factory, registry, monkeypatch) -> Iterator[TestClient]:
     app.dependency_overrides[get_target_store] = lambda: targets
     app.dependency_overrides[get_scanner_registry] = lambda: registry
     app.dependency_overrides[get_finding_recorder] = lambda: SessionFindingRecorder(session_factory)
+    with session_factory() as db:
+        admin = create_user(db, Role.ADMIN)
     try:
-        yield TestClient(app)
+        client = TestClient(app)
+        client.headers.update(bearer(client, admin.email))
+        yield client
     finally:
         app.dependency_overrides.clear()
 
@@ -190,7 +197,9 @@ def test_failed_persistence_marks_scan_failed(
 ) -> None:
     register_target(client, "/srv/repos/payments")
     with session_factory() as db:
-        Base.metadata.drop_all(db.get_bind())
+        # Drop only what finding persistence writes; the users table must stay for auth.
+        tables = [FindingEvent.__table__, Finding.__table__, Secret.__table__]
+        Base.metadata.drop_all(db.get_bind(), tables=tables)
 
     status = run_scan(client)
 

@@ -8,6 +8,9 @@ from backend.app.main import app
 from backend.app.models.base import Base
 from backend.app.models.finding import Finding, FindingSource, FindingStatus, Severity
 from backend.app.models.secret import Secret, SecretType
+from tests.auth_helpers import ADMIN_EMAIL
+
+pytestmark = pytest.mark.usefixtures("admin_user")
 
 client = TestClient(app)
 
@@ -187,7 +190,7 @@ def test_status_change_is_persisted_with_audit_event(db_session):
     assert len(events) == 1
     assert events[0]["from_status"] == "discovered"
     assert events[0]["to_status"] == "remediated"
-    assert events[0]["actor"] == "system"
+    assert events[0]["actor"] == ADMIN_EMAIL
     assert events[0]["comment"] == "Key rotated and revoked"
 
 

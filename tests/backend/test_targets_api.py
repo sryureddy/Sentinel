@@ -8,6 +8,8 @@ from backend.app.main import app
 from backend.app.targets.models import RepositoryProvider, RepositoryTarget
 from backend.app.targets.store import InMemoryTargetStore, TargetAlreadyExistsError
 
+pytestmark = pytest.mark.usefixtures("admin_user")
+
 TARGET = {
     "id": "payments-service",
     "provider": "github",

@@ -16,6 +16,8 @@ from backend.app.findings.service import (
 from backend.app.main import app
 from backend.app.models.finding import Finding, FindingSource, FindingStatus, Severity
 
+pytestmark = pytest.mark.usefixtures("admin_user")
+
 
 def make_finding() -> Finding:
     now = datetime.now(UTC)

@@ -10,6 +10,7 @@ from backend.app.api.v1.schemas.auth import (
     UserResponse,
 )
 from backend.app.auth.dependencies import get_current_user
+from backend.app.auth.roles import DEFAULT_ROLE
 from backend.app.auth.security import create_access_token, hash_password, verify_password
 from backend.app.database import get_db
 from backend.app.models.user import User
@@ -36,7 +37,7 @@ def register(
     user = User(
         email=payload.email,
         password_hash=hash_password(payload.password),
-        role="user",
+        role=DEFAULT_ROLE.value,
         is_active=True,
     )
     db.add(user)

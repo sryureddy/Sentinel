@@ -27,6 +27,9 @@ from backend.app.models.finding_event import (
     FindingEvent,
     FindingEventType,
 )
+from tests.auth_helpers import ADMIN_EMAIL
+
+pytestmark = pytest.mark.usefixtures("admin_user")
 
 
 def make_finding(
@@ -190,7 +193,7 @@ def test_add_note_returns_201_with_event(use_service) -> None:
     assert body["type"] == "note_added"
     assert body["finding_id"] == str(finding.id)
     assert body["comment"] == "Rotation scheduled with the payments team"
-    assert body["actor"] == "system"
+    assert body["actor"] == ADMIN_EMAIL
     assert body["from_status"] is None and body["to_owner"] is None
     assert service.note_calls == ["Rotation scheduled with the payments team"]
 

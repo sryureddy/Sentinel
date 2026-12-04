@@ -56,7 +56,7 @@ def test_register_stores_password_hash_and_returns_safe_profile(
     profile = register_user(auth_client)
 
     assert profile["email"] == "user@example.com"
-    assert profile["role"] == "user"
+    assert profile["role"] == "viewer"
     assert profile["is_active"] is True
     assert "password" not in profile
     assert "password_hash" not in profile

@@ -17,6 +17,8 @@ from backend.app.scans.store import InMemoryScanStore, ScanRecord
 from backend.app.targets.models import RepositoryProvider, RepositoryTarget
 from backend.app.targets.store import InMemoryTargetStore
 
+pytestmark = pytest.mark.usefixtures("admin_user")
+
 SECRET_VALUE = "AKIAIOSFODNN7EXAMPLE-super-secret"
 REPOSITORY_PATH = "/srv/repos/private-checkout"
 TARGET_ID = "private-checkout"
