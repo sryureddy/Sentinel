@@ -2,6 +2,7 @@
  * In-memory data behind the mock API. Typed against the generated contract, so mocks stop
  * compiling if the backend schema changes. Values are fake; no real secrets.
  */
+import type { FindingEvent } from '../api/pending.ts'
 import type { Finding, RepositoryTarget, ScanStatus } from '../api/types.ts'
 
 const BASE_TIME = Date.parse('2026-11-30T09:00:00Z')
@@ -100,12 +101,66 @@ function seedScans(): ScanStatus[] {
   ]
 }
 
+function seedOwners(): Map<string, string> {
+  return new Map([
+    ['00000000-0000-4000-8000-000000000002', 'payments-team'],
+    ['00000000-0000-4000-8000-000000000006', 'platform-team'],
+  ])
+}
+
+/** History for some seeded findings (pending contract, see src/api/pending.ts). */
+function seedEvents(): FindingEvent[] {
+  const event = (
+    n: number,
+    finding: number,
+    minutes: number,
+    fields: Partial<FindingEvent> & Pick<FindingEvent, 'type'>,
+  ): FindingEvent => ({
+    id: `40000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+    finding_id: `00000000-0000-4000-8000-${String(finding).padStart(12, '0')}`,
+    actor: 'system',
+    comment: null,
+    from_status: null,
+    to_status: null,
+    from_owner: null,
+    to_owner: null,
+    created_at: at(minutes),
+    ...fields,
+  })
+  return [
+    event(1, 2, 30, {
+      type: 'status_changed',
+      from_status: 'discovered',
+      to_status: 'confirmed',
+      comment: 'Verified the token is live',
+    }),
+    event(2, 2, 31, { type: 'owner_changed', to_owner: 'payments-team' }),
+    event(3, 2, 35, { type: 'note_added', comment: 'Rotation scheduled with the payments team' }),
+    event(4, 5, 60, {
+      type: 'status_changed',
+      from_status: 'discovered',
+      to_status: 'false_positive',
+      comment: 'Example value from documentation',
+    }),
+    event(5, 6, 90, {
+      type: 'status_changed',
+      from_status: 'discovered',
+      to_status: 'remediated',
+      comment: 'Key rotated and revoked',
+    }),
+  ]
+}
+
 export interface MockDb {
   targets: RepositoryTarget[]
   findings: Finding[]
   scans: ScanStatus[]
   /** How many times each scan has been polled; drives pending -> running -> completed. */
   scanPolls: Map<string, number>
+  /** Finding owners by finding id (pending #62). */
+  owners: Map<string, string>
+  /** Finding history (pending #59/#62). */
+  events: FindingEvent[]
   nextId: number
 }
 
@@ -115,6 +170,8 @@ function createDb(): MockDb {
     findings: seedFindings(),
     scans: seedScans(),
     scanPolls: new Map(),
+    owners: seedOwners(),
+    events: seedEvents(),
     nextId: 100,
   }
 }
@@ -126,7 +183,7 @@ export function resetMockDb(): void {
   Object.assign(db, createDb())
 }
 
-export function nextUuid(prefix: '2' | '3'): string {
+export function nextUuid(prefix: '2' | '3' | '4'): string {
   db.nextId += 1
   return `${prefix}0000000-0000-4000-8000-${String(db.nextId).padStart(12, '0')}`
 }

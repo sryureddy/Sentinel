@@ -8,6 +8,7 @@ import { EmptyState } from '../components/EmptyState.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { LoadingState } from '../components/LoadingState.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
+import { buttonClass, selectClass } from '../components/styles.ts'
 import {
   filtersFromSearchParams,
   filtersToQuery,
@@ -26,11 +27,6 @@ import {
   STATUS_LABELS,
 } from '../findings/format.ts'
 
-const SELECT_CLASS =
-  'rounded-md border border-border bg-surface px-2 py-1.5 text-sm text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
-const BUTTON_CLASS =
-  'rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50'
-
 interface FilterSelectProps {
   label: string
   value: string | undefined
@@ -47,7 +43,7 @@ function FilterSelect({ label, value, options, onChange }: FilterSelectProps) {
         onChange={(event) => {
           onChange(event.target.value === '' ? undefined : event.target.value)
         }}
-        className={SELECT_CLASS}
+        className={selectClass}
       >
         <option value="">All</option>
         {options.map((option) => (
@@ -188,7 +184,7 @@ export function FindingsPage() {
         {hasActiveFilters(filters) && (
           <button
             type="button"
-            className={BUTTON_CLASS}
+            className={buttonClass}
             onClick={() => {
               update({ severity: undefined, status: undefined, target: undefined })
             }}
@@ -216,7 +212,7 @@ export function FindingsPage() {
             action={
               <button
                 type="button"
-                className={BUTTON_CLASS}
+                className={buttonClass}
                 onClick={() => {
                   update({ severity: undefined, status: undefined, target: undefined })
                 }}
@@ -238,7 +234,7 @@ export function FindingsPage() {
           action={
             <button
               type="button"
-              className={BUTTON_CLASS}
+              className={buttonClass}
               onClick={() => {
                 update({ page: 1 }, { resetPage: false })
               }}
@@ -266,7 +262,7 @@ export function FindingsPage() {
                   onChange={(event) => {
                     update({ pageSize: Number(event.target.value) })
                   }}
-                  className={SELECT_CLASS}
+                  className={selectClass}
                 >
                   {PAGE_SIZES.map((size) => (
                     <option key={size} value={size}>
@@ -277,7 +273,7 @@ export function FindingsPage() {
               </label>
               <button
                 type="button"
-                className={BUTTON_CLASS}
+                className={buttonClass}
                 disabled={!hasPrevious}
                 onClick={() => {
                   update({ page: filters.page - 1 }, { resetPage: false })
@@ -287,7 +283,7 @@ export function FindingsPage() {
               </button>
               <button
                 type="button"
-                className={BUTTON_CLASS}
+                className={buttonClass}
                 disabled={!hasNext}
                 onClick={() => {
                   update({ page: filters.page + 1 }, { resetPage: false })

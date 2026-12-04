@@ -86,11 +86,12 @@ describe('navigation', () => {
 })
 
 describe('routing', () => {
-  it('renders the finding detail page with its id', () => {
-    renderAt('/findings/abc-123')
+  it('renders the finding detail page for the id in the URL', async () => {
+    renderAt('/findings/00000000-0000-4000-8000-000000000001')
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Finding details' })).toBeInTheDocument()
-    expect(screen.getByText('Finding abc-123')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'config/settings.py:12' }),
+    ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /back to findings/i })).toHaveAttribute(
       'href',
       '/findings',

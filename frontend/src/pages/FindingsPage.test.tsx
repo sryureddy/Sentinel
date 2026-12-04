@@ -210,7 +210,7 @@ describe('FindingsPage', () => {
 
     expect(router.state.location.pathname).toBe('/findings/00000000-0000-4000-8000-000000000001')
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Finding details' }),
+      await screen.findByRole('heading', { level: 1, name: 'config/settings.py:12' }),
     ).toBeInTheDocument()
   })
 

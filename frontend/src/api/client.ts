@@ -19,12 +19,17 @@ export interface ApiClientOptions {
   onUnauthorized?: () => void
 }
 
-export function createApiClient({
+/**
+ * Create a client. The type parameter defaults to the generated `paths`; it can be set to a
+ * hand-written paths type for endpoints that are agreed but not yet in the backend.
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- mirrors openapi-fetch's constraint
+export function createApiClient<P extends {} = paths>({
   baseUrl = config.apiBaseUrl,
   getToken = getAccessToken,
   onUnauthorized = handleUnauthorized,
-}: ApiClientOptions = {}): ApiClient {
-  const client = createClient<paths>({
+}: ApiClientOptions = {}): Client<P> {
+  const client = createClient<P>({
     baseUrl,
     // Resolve fetch per request so test/mocking interceptors installed later are honoured.
     fetch: (request) => globalThis.fetch(request),

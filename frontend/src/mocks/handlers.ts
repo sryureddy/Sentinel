@@ -7,7 +7,19 @@
  */
 import { http, HttpResponse } from 'msw'
 
+import {
+  COMMENT_MAX_LENGTH,
+  NOTE_MAX_LENGTH,
+  OWNER_MAX_LENGTH,
+  type FindingDetail,
+  type FindingEvent,
+  type FindingEventList,
+  type NoteRequest,
+  type OwnerChangeRequest,
+  type StatusChangeRequest,
+} from '../api/pending.ts'
 import type {
+  Finding,
   FindingList,
   RepositoryTarget,
   Scan,
@@ -18,12 +30,16 @@ import type {
   ValidationErrorResponse,
 } from '../api/types.ts'
 import { db, nextUuid } from './data.ts'
+import { ALLOWED_TRANSITIONS } from './lifecycle.ts'
 
 const MAX_LIMIT = 200
 const TARGET_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
 const PROVIDERS = new Set(['github', 'gitlab', 'bitbucket', 'generic_git'])
 const EXPOSURES = new Set(['local', 'internal', 'public'])
 /** Polls after which a newly started mock scan reports running, then completed. */
+function isFindingStatus(value: unknown): value is Finding['status'] {
+  return typeof value === 'string' && Object.hasOwn(ALLOWED_TRANSITIONS, value)
+}
 const RUNNING_AFTER_POLLS = 1
 const COMPLETED_AFTER_POLLS = 2
 
@@ -71,7 +87,150 @@ function advanceScan(scan: ScanStatus): ScanStatus {
   return scan
 }
 
+// Findings: pending contract for #59/#62 (see src/api/pending.ts)
+
+function toDetail(finding: Finding): FindingDetail {
+  return {
+    ...finding,
+    owner: db.owners.get(finding.id) ?? null,
+    allowed_transitions: [...ALLOWED_TRANSITIONS[finding.status]],
+  }
+}
+
+function recordEvent(
+  finding: Finding,
+  fields: Partial<FindingEvent> & Pick<FindingEvent, 'type'>,
+): FindingEvent {
+  const event: FindingEvent = {
+    id: nextUuid('4'),
+    finding_id: finding.id,
+    actor: 'system',
+    comment: null,
+    from_status: null,
+    to_status: null,
+    from_owner: null,
+    to_owner: null,
+    created_at: new Date().toISOString(),
+    ...fields,
+  }
+  db.events.push(event)
+  return event
+}
+
+function findFinding(id: unknown): Finding | undefined {
+  return db.findings.find((f) => f.id === id)
+}
+
+function optionalText(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : null
+}
+
+const findingDetailHandlers = [
+  http.get('*/api/v1/findings/:findingId', ({ params }) => {
+    const finding = findFinding(params.findingId)
+    return finding ? HttpResponse.json(toDetail(finding)) : detail(404, 'Finding not found')
+  }),
+
+  http.get('*/api/v1/findings/:findingId/events', ({ params }) => {
+    const finding = findFinding(params.findingId)
+    if (!finding) return detail(404, 'Finding not found')
+    const body: FindingEventList = {
+      items: db.events
+        .filter((e) => e.finding_id === finding.id)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id)),
+    }
+    return HttpResponse.json(body)
+  }),
+
+  http.patch('*/api/v1/findings/:findingId/status', async ({ params, request }) => {
+    const input = (await request.json()) as Partial<StatusChangeRequest>
+    const errors: { loc: Loc; msg: string }[] = []
+    if (!isFindingStatus(input.status)) {
+      errors.push({ loc: ['body', 'status'], msg: 'Input should be a valid finding status' })
+    }
+    const comment = optionalText(input.comment)
+    if (comment !== null && comment.length > COMMENT_MAX_LENGTH) {
+      errors.push({
+        loc: ['body', 'comment'],
+        msg: `String should have at most ${String(COMMENT_MAX_LENGTH)} characters`,
+      })
+    }
+    if (errors.length > 0) return validationError(errors)
+
+    const finding = findFinding(params.findingId)
+    if (!finding) return detail(404, 'Finding not found')
+    const next = input.status
+    if (!isFindingStatus(next)) return validationError([])
+    if (!ALLOWED_TRANSITIONS[finding.status].includes(next)) {
+      return detail(409, `Cannot change status from ${finding.status} to ${next}`)
+    }
+
+    recordEvent(finding, {
+      type: 'status_changed',
+      from_status: finding.status,
+      to_status: next,
+      comment,
+    })
+    finding.status = next
+    finding.updated_at = new Date().toISOString()
+    return HttpResponse.json(toDetail(finding))
+  }),
+
+  http.patch('*/api/v1/findings/:findingId/owner', async ({ params, request }) => {
+    const input = (await request.json()) as Partial<OwnerChangeRequest>
+    if (input.owner !== null && typeof input.owner !== 'string') {
+      return validationError([{ loc: ['body', 'owner'], msg: 'Field required' }])
+    }
+    const owner = optionalText(input.owner)
+    if (owner !== null && owner.length > OWNER_MAX_LENGTH) {
+      return validationError([
+        {
+          loc: ['body', 'owner'],
+          msg: `String should have at most ${String(OWNER_MAX_LENGTH)} characters`,
+        },
+      ])
+    }
+
+    const finding = findFinding(params.findingId)
+    if (!finding) return detail(404, 'Finding not found')
+    const previous = db.owners.get(finding.id) ?? null
+    if (previous !== owner) {
+      if (owner === null) db.owners.delete(finding.id)
+      else db.owners.set(finding.id, owner)
+      recordEvent(finding, { type: 'owner_changed', from_owner: previous, to_owner: owner })
+      finding.updated_at = new Date().toISOString()
+    }
+    return HttpResponse.json(toDetail(finding))
+  }),
+
+  http.post('*/api/v1/findings/:findingId/notes', async ({ params, request }) => {
+    const input = (await request.json()) as Partial<NoteRequest>
+    const note = optionalText(input.note)
+    if (note === null) {
+      return validationError([
+        { loc: ['body', 'note'], msg: 'String should have at least 1 character' },
+      ])
+    }
+    if (note.length > NOTE_MAX_LENGTH) {
+      return validationError([
+        {
+          loc: ['body', 'note'],
+          msg: `String should have at most ${String(NOTE_MAX_LENGTH)} characters`,
+        },
+      ])
+    }
+
+    const finding = findFinding(params.findingId)
+    if (!finding) return detail(404, 'Finding not found')
+    return HttpResponse.json(recordEvent(finding, { type: 'note_added', comment: note }), {
+      status: 201,
+    })
+  }),
+]
+
 export const handlers = [
+  ...findingDetailHandlers,
+
   http.get('*/health', () => HttpResponse.json({ status: 'ok', database: 'connected' })),
 
   http.get('*/api/v1/version', () => HttpResponse.json({ api_version: 'v1' })),
@@ -100,11 +259,6 @@ export const handlers = [
       offset,
     }
     return HttpResponse.json(body)
-  }),
-
-  http.get('*/api/v1/findings/:findingId', ({ params }) => {
-    const finding = db.findings.find((f) => f.id === params.findingId)
-    return finding ? HttpResponse.json(finding) : detail(404, 'Finding not found')
   }),
 
   // Targets
