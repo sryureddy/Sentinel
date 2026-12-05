@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router'
 
+import { RequireAuth } from './auth/RequireAuth.tsx'
 import { AppLayout } from './layouts/AppLayout.tsx'
 import { AuthLayout } from './layouts/AuthLayout.tsx'
 import { DashboardPage } from './pages/DashboardPage.tsx'
@@ -20,7 +21,11 @@ export const routes: RouteObject[] = [
   },
   {
     path: '/',
-    element: <AppLayout />,
+    element: (
+      <RequireAuth>
+        <AppLayout />
+      </RequireAuth>
+    ),
     errorElement: <RouteErrorPage />,
     children: [
       { index: true, element: <DashboardPage /> },

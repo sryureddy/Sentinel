@@ -4,7 +4,10 @@ import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 
+import { clearAccessToken, setAccessToken } from '../api/auth.ts'
 import { createQueryClient } from '../api/queryClient.ts'
+import { SessionProvider } from '../auth/SessionProvider.tsx'
+import { MOCK_ACCOUNTS, MOCK_TOKENS, type Role } from '../mocks/auth.ts'
 import { routes } from '../routes.tsx'
 import { ThemeProvider } from '../theme/ThemeProvider.tsx'
 
@@ -18,16 +21,37 @@ export function createTestQueryClient(): QueryClient {
   return client
 }
 
+interface RenderOptions {
+  /** Sign in as this mock role (default `admin`), or `null` to start signed out. */
+  as?: Role | null
+  /** Start with the role's token but no user, so the app restores the session via /auth/me. */
+  restore?: boolean
+  /** Router location state, e.g. for the login page. */
+  state?: unknown
+}
+
 /** Renders the full app route tree at the given path using an in-memory router. */
-export function renderAt(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] })
+export function renderAt(
+  path: string,
+  { as = 'admin', restore = false, state }: RenderOptions = {},
+) {
+  if (as === null) clearAccessToken()
+  else setAccessToken(MOCK_TOKENS[as])
+
+  const url = new URL(path, 'http://localhost')
+  const router = createMemoryRouter(routes, {
+    initialEntries: [{ pathname: url.pathname, search: url.search, state }],
+  })
   const queryClient = createTestQueryClient()
   const user = userEvent.setup()
+  const initialUser = as === null || restore ? null : MOCK_ACCOUNTS[as].user
   const result = render(
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <RouterProvider router={router} />
-      </ThemeProvider>
+      <SessionProvider initialUser={initialUser}>
+        <ThemeProvider>
+          <RouterProvider router={router} />
+        </ThemeProvider>
+      </SessionProvider>
     </QueryClientProvider>,
   )
   return { ...result, router, queryClient, user }

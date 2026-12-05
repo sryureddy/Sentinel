@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 
+import { UserMenu } from '../auth/UserMenu.tsx'
 import { ThemeToggle } from '../theme/ThemeToggle.tsx'
 import { NAV_ITEMS } from './navigation.ts'
 
@@ -58,7 +59,10 @@ export function AppLayout() {
           <NavList />
         </nav>
         <div className="border-t border-border p-4">
-          <ThemeToggle />
+          <UserMenu />
+          <div className="mt-4">
+            <ThemeToggle />
+          </div>
         </div>
       </aside>
 
@@ -86,7 +90,10 @@ export function AppLayout() {
         >
           <NavList />
           <div className="mt-3 border-t border-border px-3 pt-3">
-            <ThemeToggle />
+            <UserMenu />
+            <div className="mt-3">
+              <ThemeToggle />
+            </div>
           </div>
         </nav>
       )}

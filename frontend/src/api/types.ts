@@ -17,6 +17,15 @@ export type FindingList = Schemas['FindingListResponse']
 export type FindingSource = Schemas['FindingSource']
 export type FindingStatus = Schemas['FindingStatus']
 export type Severity = Schemas['Severity']
+export type FindingSummary = Schemas['FindingSummaryResponse']
+export type FindingStatusUpdate = Schemas['FindingStatusUpdateRequest']
+export type FindingOwnerUpdate = Schemas['FindingOwnerUpdateRequest']
+export type FindingNoteCreate = Schemas['FindingNoteCreateRequest']
+
+// Finding history
+export type FindingEvent = Schemas['FindingEventResponse']
+export type FindingEventList = Schemas['FindingEventListResponse']
+export type FindingEventType = Schemas['FindingEventType']
 
 // Targets
 export type RepositoryTarget = Schemas['RepositoryTarget']
@@ -31,6 +40,11 @@ export type ScanStatus = Schemas['ScanStatusResponse']
 export type ScanList = Schemas['ScanListResponse']
 export type ScanExecutionStatus = Schemas['ScanExecutionStatus']
 export type ExposureLevel = Schemas['ExposureLevel']
+
+// Authentication
+export type LoginRequest = Schemas['LoginRequest']
+export type Token = Schemas['TokenResponse']
+export type User = Schemas['UserResponse']
 
 // Errors
 export type ValidationErrorResponse = Schemas['HTTPValidationError']

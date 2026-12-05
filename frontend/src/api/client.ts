@@ -13,6 +13,8 @@ import type { paths } from './schema.d.ts'
 
 export type ApiClient = Client<paths>
 
+const LOGIN_PATH = '/api/v1/auth/login'
+
 export interface ApiClientOptions {
   baseUrl?: string
   getToken?: () => string | null
@@ -43,8 +45,9 @@ export function createApiClient<P extends {} = paths>({
       }
       return request
     },
-    onResponse({ response }) {
-      if (response.status === 401) {
+    onResponse({ request, response }) {
+      // A failed sign-in is a wrong password, not an expired session.
+      if (response.status === 401 && !new URL(request.url).pathname.endsWith(LOGIN_PATH)) {
         onUnauthorized()
       }
       return response

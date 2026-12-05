@@ -99,7 +99,7 @@ describe('routing', () => {
   })
 
   it('renders the login page without the app navigation', () => {
-    renderAt('/login')
+    renderAt('/login', { as: null })
 
     expect(screen.getByRole('heading', { name: 'Sign in to Sentinel' })).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()

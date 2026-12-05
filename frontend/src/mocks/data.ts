@@ -2,8 +2,7 @@
  * In-memory data behind the mock API. Typed against the generated contract, so mocks stop
  * compiling if the backend schema changes. Values are fake; no real secrets.
  */
-import type { FindingEvent } from '../api/pending.ts'
-import type { Finding, RepositoryTarget, ScanStatus } from '../api/types.ts'
+import type { Finding, FindingEvent, RepositoryTarget, ScanStatus } from '../api/types.ts'
 import { ALLOWED_TRANSITIONS } from './lifecycle.ts'
 
 const BASE_TIME = Date.parse('2026-11-30T09:00:00Z')
@@ -56,7 +55,7 @@ function seedFindings(): Finding[] {
     risk_score: risk,
     severity,
     status,
-    owner: null,
+    owner: SEED_OWNERS[index + 1] ?? null,
     allowed_transitions: [...ALLOWED_TRANSITIONS[status]],
     created_at: at(index * 7),
     updated_at: at(index * 7 + 3),
@@ -104,14 +103,9 @@ function seedScans(): ScanStatus[] {
   ]
 }
 
-function seedOwners(): Map<string, string> {
-  return new Map([
-    ['00000000-0000-4000-8000-000000000002', 'payments-team'],
-    ['00000000-0000-4000-8000-000000000006', 'platform-team'],
-  ])
-}
+const SEED_OWNERS: Record<number, string> = { 2: 'payments-team', 6: 'platform-team' }
 
-/** History for some seeded findings (pending contract, see src/api/pending.ts). */
+/** History for some seeded findings. */
 function seedEvents(): FindingEvent[] {
   const event = (
     n: number,
@@ -160,9 +154,7 @@ export interface MockDb {
   scans: ScanStatus[]
   /** How many times each scan has been polled; drives pending -> running -> completed. */
   scanPolls: Map<string, number>
-  /** Finding owners by finding id (pending #62). */
-  owners: Map<string, string>
-  /** Finding history (pending #59/#62). */
+  /** Finding history (status changes, owner changes, notes). */
   events: FindingEvent[]
   nextId: number
 }
@@ -173,7 +165,6 @@ function createDb(): MockDb {
     findings: seedFindings(),
     scans: seedScans(),
     scanPolls: new Map(),
-    owners: seedOwners(),
     events: seedEvents(),
     nextId: 100,
   }

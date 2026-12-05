@@ -1,18 +1,11 @@
 import { useId, useState, type ReactNode, type SyntheticEvent } from 'react'
 
 import type { ApiError } from '../api/errors.ts'
-import {
-  COMMENT_MAX_LENGTH,
-  NOTE_MAX_LENGTH,
-  OWNER_MAX_LENGTH,
-  useAddFindingNote,
-  useChangeFindingOwner,
-  useChangeFindingStatus,
-  type FindingDetailView,
-} from '../api/pending.ts'
-import type { FindingStatus } from '../api/types.ts'
+import { useAddFindingNote, useChangeFindingOwner, useChangeFindingStatus } from '../api/queries.ts'
+import type { Finding, FindingStatus } from '../api/types.ts'
 import { buttonClass, inputClass, primaryButtonClass, selectClass } from '../components/styles.ts'
 import { STATUS_LABELS } from './format.ts'
+import { COMMENT_MAX_LENGTH, NOTE_MAX_LENGTH, OWNER_MAX_LENGTH } from './limits.ts'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = useId()
@@ -45,21 +38,13 @@ function Success({ message }: { message: string | null }) {
   )
 }
 
-export function StatusForm({ finding }: { finding: FindingDetailView }) {
+export function StatusForm({ finding }: { finding: Finding }) {
   const mutation = useChangeFindingStatus(finding.id)
   const [status, setStatus] = useState<FindingStatus | ''>('')
   const [comment, setComment] = useState('')
   const [success, setSuccess] = useState<string | null>(null)
   const commentId = useId()
   const options = finding.allowed_transitions
-
-  if (options === null) {
-    return (
-      <Section title="Status">
-        <p className="text-sm text-muted">Status changes are not available yet.</p>
-      </Section>
-    )
-  }
 
   if (options.length === 0) {
     return (
@@ -136,7 +121,7 @@ export function StatusForm({ finding }: { finding: FindingDetailView }) {
   )
 }
 
-export function OwnerForm({ finding }: { finding: FindingDetailView }) {
+export function OwnerForm({ finding }: { finding: Finding }) {
   const mutation = useChangeFindingOwner(finding.id)
   const [draft, setDraft] = useState(finding.owner ?? '')
   const [success, setSuccess] = useState<string | null>(null)
@@ -205,7 +190,7 @@ export function OwnerForm({ finding }: { finding: FindingDetailView }) {
   )
 }
 
-export function NoteForm({ finding }: { finding: FindingDetailView }) {
+export function NoteForm({ finding }: { finding: Finding }) {
   const mutation = useAddFindingNote(finding.id)
   const [note, setNote] = useState('')
   const [success, setSuccess] = useState<string | null>(null)

@@ -1,4 +1,4 @@
-import { useFindingEvents } from '../api/pending.ts'
+import { useFindingEvents } from '../api/queries.ts'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { LoadingState } from '../components/LoadingState.tsx'
 import { describeEvent, formatDateTime } from './events.ts'

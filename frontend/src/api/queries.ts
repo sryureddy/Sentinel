@@ -10,13 +10,20 @@ import type { ApiError } from './errors.ts'
 import type { paths } from './schema.d.ts'
 import type {
   Finding,
+  FindingEvent,
+  FindingEventList,
   FindingList,
+  FindingNoteCreate,
+  FindingOwnerUpdate,
+  FindingStatusUpdate,
+  FindingSummary,
   RepositoryTarget,
   Scan,
   ScanCreateRequest,
   ScanList,
   ScanStatus,
   TargetList,
+  User,
 } from './types.ts'
 
 // Parameter types come from API paths (not operation ids) so they stay stable if the
@@ -31,6 +38,11 @@ export const queryKeys = {
     all: ['findings'] as const,
     list: (params: FindingListParams) => ['findings', 'list', params] as const,
     detail: (findingId: string) => ['findings', 'detail', findingId] as const,
+    events: (findingId: string) => ['findings', 'detail', findingId, 'events'] as const,
+    summary: () => ['findings', 'summary'] as const,
+  },
+  auth: {
+    me: () => ['auth', 'me'] as const,
   },
   targets: {
     all: ['targets'] as const,
@@ -70,6 +82,66 @@ export function useFinding(findingId: string, options: QueryOptions<Finding> = {
       ),
     enabled: findingId !== '',
     ...options,
+  })
+}
+
+const findingPath = (findingId: string) => ({ params: { path: { finding_id: findingId } } })
+
+export function useFindingEvents(findingId: string, options: QueryOptions<FindingEventList> = {}) {
+  return useQuery<FindingEventList, ApiError>({
+    queryKey: queryKeys.findings.events(findingId),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/api/v1/findings/{finding_id}/events', { ...findingPath(findingId), signal }),
+      ),
+    enabled: findingId !== '',
+    ...options,
+  })
+}
+
+export function useFindingSummary(options: QueryOptions<FindingSummary> = {}) {
+  return useQuery<FindingSummary, ApiError>({
+    queryKey: queryKeys.findings.summary(),
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/findings/summary', { signal })),
+    ...options,
+  })
+}
+
+/** After a change: store the updated finding and refresh its history, lists and summary. */
+function useRefreshFinding(findingId: string) {
+  const queryClient = useQueryClient()
+  return async (updated?: Finding) => {
+    if (updated) queryClient.setQueryData(queryKeys.findings.detail(findingId), updated)
+    await queryClient.invalidateQueries({ queryKey: queryKeys.findings.all })
+  }
+}
+
+export function useChangeFindingStatus(findingId: string) {
+  const refresh = useRefreshFinding(findingId)
+  return useMutation<Finding, ApiError, FindingStatusUpdate>({
+    mutationFn: (body) =>
+      unwrap(
+        api.PATCH('/api/v1/findings/{finding_id}/status', { ...findingPath(findingId), body }),
+      ),
+    onSuccess: (finding) => refresh(finding),
+  })
+}
+
+export function useChangeFindingOwner(findingId: string) {
+  const refresh = useRefreshFinding(findingId)
+  return useMutation<Finding, ApiError, FindingOwnerUpdate>({
+    mutationFn: (body) =>
+      unwrap(api.PATCH('/api/v1/findings/{finding_id}/owner', { ...findingPath(findingId), body })),
+    onSuccess: (finding) => refresh(finding),
+  })
+}
+
+export function useAddFindingNote(findingId: string) {
+  const refresh = useRefreshFinding(findingId)
+  return useMutation<FindingEvent, ApiError, FindingNoteCreate>({
+    mutationFn: (body) =>
+      unwrap(api.POST('/api/v1/findings/{finding_id}/notes', { ...findingPath(findingId), body })),
+    onSuccess: () => refresh(),
   })
 }
 
@@ -144,4 +216,11 @@ export function useStartScan() {
 /** True once a scan has reached a final state; useful as a polling stop condition. */
 export function isScanFinished(scan: Pick<ScanStatus, 'status'> | undefined): boolean {
   return scan?.status === 'completed' || scan?.status === 'failed'
+}
+
+// Authentication
+
+/** The signed-in user. Fails with an `unauthorized` ApiError without a valid token. */
+export async function fetchCurrentUser(signal?: AbortSignal): Promise<User> {
+  return unwrap(api.GET('/api/v1/auth/me', { signal }))
 }
