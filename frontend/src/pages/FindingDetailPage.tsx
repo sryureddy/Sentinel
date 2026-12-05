@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 
-import { useFindingDetail, type FindingDetailView } from '../api/pending.ts'
+import { useFinding } from '../api/queries.ts'
+import type { Finding } from '../api/types.ts'
 import { SeverityBadge, StatusBadge } from '../components/Badge.tsx'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
@@ -21,7 +22,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function FindingSummary({ finding }: { finding: FindingDetailView }) {
+function FindingSummary({ finding }: { finding: Finding }) {
   return (
     <section aria-label="Summary" className="rounded-lg border border-border bg-surface p-4">
       <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -66,7 +67,7 @@ const backLink = (
 
 export function FindingDetailPage() {
   const { findingId = '' } = useParams()
-  const finding = useFindingDetail(findingId)
+  const finding = useFinding(findingId)
 
   if (finding.isPending) {
     return (

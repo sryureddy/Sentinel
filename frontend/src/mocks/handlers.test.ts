@@ -2,18 +2,19 @@
 import { describe, expect, it } from 'vitest'
 
 import { config } from '../config.ts'
+import { authHeaders } from './auth.ts'
 
 const BASE = `${config.apiBaseUrl}/api/v1`
 
 async function get(path: string) {
-  const response = await fetch(`${BASE}${path}`)
+  const response = await fetch(`${BASE}${path}`, { headers: authHeaders() })
   return { status: response.status, body: (await response.json()) as Record<string, unknown> }
 }
 
 async function post(path: string, body: unknown) {
   const response = await fetch(`${BASE}${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(body),
   })
   return {

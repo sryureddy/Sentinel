@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { server } from '../mocks/server.ts'
 import {
+  clearAccessToken,
   getAccessToken,
   setAccessToken,
   setUnauthorizedHandler,
@@ -46,6 +47,7 @@ describe('api client', () => {
   })
 
   it('does not send Authorization without a token', async () => {
+    clearAccessToken()
     const seen = captureAuthorization()
 
     await unwrap(api.GET('/api/v1/version'))

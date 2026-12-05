@@ -7,19 +7,15 @@
  */
 import { http, HttpResponse } from 'msw'
 
-import {
-  COMMENT_MAX_LENGTH,
-  NOTE_MAX_LENGTH,
-  OWNER_MAX_LENGTH,
-  type FindingDetail,
-  type FindingEvent,
-  type FindingEventList,
-  type NoteRequest,
-  type OwnerChangeRequest,
-  type StatusChangeRequest,
-} from '../api/pending.ts'
 import type {
+  LoginRequest,
+  Token,
   Finding,
+  FindingEvent,
+  FindingEventList,
+  FindingNoteCreate,
+  FindingOwnerUpdate,
+  FindingStatusUpdate,
   FindingList,
   RepositoryTarget,
   Scan,
@@ -29,6 +25,15 @@ import type {
   TargetList,
   ValidationErrorResponse,
 } from '../api/types.ts'
+import { COMMENT_MAX_LENGTH, NOTE_MAX_LENGTH, OWNER_MAX_LENGTH } from '../findings/limits.ts'
+import {
+  findAccount,
+  hasPermission,
+  issueToken,
+  MOCK_TOKEN_EXPIRES_IN,
+  requiredPermission,
+  userForRequest,
+} from './auth.ts'
 import { db, nextUuid } from './data.ts'
 import { ALLOWED_TRANSITIONS } from './lifecycle.ts'
 
@@ -87,15 +92,7 @@ function advanceScan(scan: ScanStatus): ScanStatus {
   return scan
 }
 
-// Findings: pending contract for #59/#62 (see src/api/pending.ts)
-
-function toDetail(finding: Finding): FindingDetail {
-  return {
-    ...finding,
-    owner: db.owners.get(finding.id) ?? null,
-    allowed_transitions: [...ALLOWED_TRANSITIONS[finding.status]],
-  }
-}
+// Findings: status changes, history, owner and notes
 
 function recordEvent(
   finding: Finding,
@@ -128,7 +125,7 @@ function optionalText(value: unknown): string | null {
 const findingDetailHandlers = [
   http.get('*/api/v1/findings/:findingId', ({ params }) => {
     const finding = findFinding(params.findingId)
-    return finding ? HttpResponse.json(toDetail(finding)) : detail(404, 'Finding not found')
+    return finding ? HttpResponse.json(finding) : detail(404, 'Finding not found')
   }),
 
   http.get('*/api/v1/findings/:findingId/events', ({ params }) => {
@@ -143,7 +140,7 @@ const findingDetailHandlers = [
   }),
 
   http.patch('*/api/v1/findings/:findingId/status', async ({ params, request }) => {
-    const input = (await request.json()) as Partial<StatusChangeRequest>
+    const input = (await request.json()) as Partial<FindingStatusUpdate>
     const errors: { loc: Loc; msg: string }[] = []
     if (!isFindingStatus(input.status)) {
       errors.push({ loc: ['body', 'status'], msg: 'Input should be a valid finding status' })
@@ -171,13 +168,17 @@ const findingDetailHandlers = [
       to_status: next,
       comment,
     })
-    finding.status = next
-    finding.updated_at = new Date().toISOString()
-    return HttpResponse.json(toDetail(finding))
+    // allowed_transitions is read-only in the API type (computed by the backend).
+    Object.assign(finding, {
+      status: next,
+      allowed_transitions: [...ALLOWED_TRANSITIONS[next]],
+      updated_at: new Date().toISOString(),
+    })
+    return HttpResponse.json(finding)
   }),
 
   http.patch('*/api/v1/findings/:findingId/owner', async ({ params, request }) => {
-    const input = (await request.json()) as Partial<OwnerChangeRequest>
+    const input = (await request.json()) as Partial<FindingOwnerUpdate>
     if (input.owner !== null && typeof input.owner !== 'string') {
       return validationError([{ loc: ['body', 'owner'], msg: 'Field required' }])
     }
@@ -193,18 +194,17 @@ const findingDetailHandlers = [
 
     const finding = findFinding(params.findingId)
     if (!finding) return detail(404, 'Finding not found')
-    const previous = db.owners.get(finding.id) ?? null
+    const previous = finding.owner
     if (previous !== owner) {
-      if (owner === null) db.owners.delete(finding.id)
-      else db.owners.set(finding.id, owner)
+      finding.owner = owner
       recordEvent(finding, { type: 'owner_changed', from_owner: previous, to_owner: owner })
       finding.updated_at = new Date().toISOString()
     }
-    return HttpResponse.json(toDetail(finding))
+    return HttpResponse.json(finding)
   }),
 
   http.post('*/api/v1/findings/:findingId/notes', async ({ params, request }) => {
-    const input = (await request.json()) as Partial<NoteRequest>
+    const input = (await request.json()) as Partial<FindingNoteCreate>
     const note = optionalText(input.note)
     if (note === null) {
       return validationError([
@@ -228,7 +228,60 @@ const findingDetailHandlers = [
   }),
 ]
 
+// Authentication
+
+const authHandlers = [
+  /**
+   * Runs before every other handler: answers 401/403 like the backend's auth dependencies,
+   * otherwise returns nothing so the request continues to the endpoint handler.
+   */
+  http.all('*/api/v1/*', ({ request }) => {
+    const required = requiredPermission(request.method, new URL(request.url).pathname)
+    if (required === null) return undefined
+    if (!request.headers.has('Authorization')) {
+      return HttpResponse.json({ detail: 'Not authenticated' }, { status: 401 })
+    }
+    const user = userForRequest(request)
+    if (user === null) {
+      return HttpResponse.json(
+        { detail: 'Invalid or expired authentication token' },
+        { status: 401 },
+      )
+    }
+    if (required !== 'authenticated' && !hasPermission(user.role, required)) {
+      return detail(403, 'Insufficient permissions')
+    }
+    return undefined
+  }),
+
+  http.post('*/api/v1/auth/login', async ({ request }) => {
+    const input = (await request.json()) as Partial<LoginRequest>
+    const errors: { loc: Loc; msg: string }[] = []
+    if (typeof input.email !== 'string' || input.email.trim().length < 3) {
+      errors.push({ loc: ['body', 'email'], msg: 'String should have at least 3 characters' })
+    }
+    if (typeof input.password !== 'string' || input.password === '') {
+      errors.push({ loc: ['body', 'password'], msg: 'String should have at least 1 character' })
+    }
+    if (errors.length > 0) return validationError(errors)
+
+    const account = findAccount((input.email ?? '').trim().toLowerCase())
+    if (!account || account.password !== input.password) {
+      return HttpResponse.json({ detail: 'Invalid email or password' }, { status: 401 })
+    }
+    const body: Token = {
+      access_token: issueToken(account.user.email),
+      token_type: 'bearer',
+      expires_in: MOCK_TOKEN_EXPIRES_IN,
+    }
+    return HttpResponse.json(body)
+  }),
+
+  http.get('*/api/v1/auth/me', ({ request }) => HttpResponse.json(userForRequest(request))),
+]
+
 export const handlers = [
+  ...authHandlers,
   ...findingDetailHandlers,
 
   http.get('*/health', () => HttpResponse.json({ status: 'ok', database: 'connected' })),

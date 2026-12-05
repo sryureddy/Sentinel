@@ -1,16 +1,17 @@
-/** Mock implementation of the pending #59/#62 contract (see src/api/pending.ts). */
+/** Mock implementation of finding status changes, history, owner and notes. */
 import { describe, expect, it } from 'vitest'
 
 import { config } from '../config.ts'
+import { authHeaders } from './auth.ts'
 import { describeEvent } from '../findings/events.ts'
-import type { FindingEvent } from '../api/pending.ts'
+import type { FindingEvent } from '../api/types.ts'
 
 const FINDING = `${config.apiBaseUrl}/api/v1/findings/00000000-0000-4000-8000-000000000001`
 
 async function call(method: string, path: string, body?: unknown) {
   const response = await fetch(`${FINDING}${path}`, {
     method,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   return { status: response.status, body: (await response.json()) as Record<string, unknown> }
@@ -20,7 +21,7 @@ async function events() {
   return (await call('GET', '/events')).body.items as FindingEvent[]
 }
 
-describe('pending finding endpoints (mock)', () => {
+describe('finding history endpoints (mock)', () => {
   it('includes owner and allowed transitions in the detail response', async () => {
     const { body } = await call('GET', '')
 
@@ -55,7 +56,7 @@ describe('pending finding endpoints (mock)', () => {
   it('validates status requests', async () => {
     expect((await call('PATCH', '/status', { status: 'open' })).status).toBe(422)
     expect(
-      (await call('PATCH', '/status', { status: 'confirmed', comment: 'x'.repeat(1001) })).status,
+      (await call('PATCH', '/status', { status: 'confirmed', comment: 'x'.repeat(2001) })).status,
     ).toBe(422)
   })
 
@@ -84,7 +85,9 @@ describe('pending finding endpoints (mock)', () => {
   })
 
   it('returns 404 for unknown findings', async () => {
-    const response = await fetch(`${config.apiBaseUrl}/api/v1/findings/nope/events`)
+    const response = await fetch(`${config.apiBaseUrl}/api/v1/findings/nope/events`, {
+      headers: authHeaders(),
+    })
 
     expect(response.status).toBe(404)
   })

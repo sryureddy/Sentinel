@@ -1,4 +1,4 @@
-import type { FindingEvent } from '../api/pending.ts'
+import type { FindingEvent } from '../api/types.ts'
 import { STATUS_LABELS } from './format.ts'
 
 const statusLabel = (status: FindingEvent['from_status']) =>
