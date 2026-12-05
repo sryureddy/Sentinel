@@ -44,6 +44,8 @@ import { ALLOWED_TRANSITIONS } from './lifecycle.ts'
 
 const MAX_LIMIT = 200
 const PROVIDERS = new Set(['github', 'gitlab', 'bitbucket', 'generic_git'])
+/** Scanners registered by the backend (backend/app/scans/configuration.py). */
+const KNOWN_SCANNERS = new Set(['git'])
 const EXPOSURES = new Set(['local', 'internal', 'public'])
 /** Polls after which a newly started mock scan reports running, then completed. */
 function isFindingStatus(value: unknown): value is Finding['status'] {
@@ -416,6 +418,8 @@ export const handlers = [
 
     const targetId = input.target_id ?? ''
     if (!db.targets.some((t) => t.id === targetId)) return detail(404, 'Target not found')
+    const unknown = (input.scanners ?? []).filter((name) => !KNOWN_SCANNERS.has(name))
+    if (unknown.length > 0) return detail(422, `unknown scanner(s): ${unknown.join(', ')}`)
 
     const scan: ScanStatus = {
       scan_id: nextUuid('2'),
