@@ -115,6 +115,27 @@ git clone https://github.com/vxrdhxn/Sentinel.git
 cd Sentinel
 ```
 
+### Run the backend with Docker
+
+Requires Docker with Compose v2.24 or later. One command starts PostgreSQL and the API (with Gitleaks 8.30.1 inside the image):
+
+```bash
+docker compose up -d --build --wait
+```
+
+- The API listens on <http://localhost:8000> (`/health`, `/docs`). PostgreSQL is published on `localhost:5433`.
+- Database migrations run automatically when the API container starts. Set `RUN_MIGRATIONS=false` to skip them and run `docker compose run --rm backend alembic upgrade head` yourself.
+- Settings such as `JWT_SECRET_KEY` are read from an optional `.env` file. `DATABASE_URL` and `SCAN_ALLOWED_BASE_DIRS` are set by Compose.
+- Repositories to scan go in `./repos`, mounted read-only at `/repos` (set `SENTINEL_REPOS_DIR` to use another directory). Register a target with the URL `/repos/<name>`. Mount only repositories you trust: their repository-local Git configuration is honoured during scans.
+
+Create the first admin inside the container:
+
+```bash
+docker compose exec backend python -m backend.scripts.manage_users create admin@example.com --role admin
+```
+
+`scripts/container-smoke-test.sh` checks the running stack end to end: it creates a throwaway repository with a synthetic key, scans it through the API and verifies the finding. CI runs the same check.
+
 ### Backend setup
 
 ```bash

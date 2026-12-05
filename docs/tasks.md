@@ -233,8 +233,8 @@ This document tracks the implementation progress of Sentinel. Tasks are organize
 
 # Phase 11: Deployment
 
-- [ ] Docker support
-- [ ] Docker Compose
+- [x] Docker support
+- [x] Docker Compose
 - [ ] Kubernetes manifests
 - [ ] Production configuration
 

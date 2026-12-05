@@ -15,3 +15,7 @@ __pycache__/
 .env
 .env.*
 !.env.example
+
+# Repositories mounted into the backend container for scanning
+repos/*
+!repos/.gitkeep

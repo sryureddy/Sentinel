@@ -53,3 +53,26 @@ jobs:
 
       - name: Run tests
         run: uv run pytest -v
+
+  container:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build backend image
+        run: docker compose build backend
+
+      - name: Start database and API
+        run: docker compose up -d --wait --wait-timeout 180
+
+      - name: Scan a repository inside the container
+        run: scripts/container-smoke-test.sh
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs
+
+      - name: Stop services
+        if: always()
+        run: docker compose down -v
