@@ -17,6 +17,7 @@ import type {
   FindingOwnerUpdate,
   FindingStatusUpdate,
   FindingList,
+  FindingSummary,
   RepositoryTarget,
   Scan,
   ScanCreateRequest,
@@ -129,6 +130,31 @@ function optionalText(value: unknown): string | null {
 }
 
 const findingDetailHandlers = [
+  // Registered before /findings/:findingId so "summary" is not treated as an id.
+  http.get('*/api/v1/findings/summary', ({ request }) => {
+    const targetId = new URL(request.url).searchParams.get('target_id')
+    const findings =
+      targetId === null ? db.findings : db.findings.filter((f) => f.repository === targetId)
+    // Like the backend, every severity and status is present, even when its count is 0.
+    const bySeverity: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0 }
+    const byStatus: Record<string, number> = Object.fromEntries(
+      Object.keys(ALLOWED_TRANSITIONS).map((status) => [status, 0]),
+    )
+    const byTarget = new Map<string, number>()
+    for (const finding of findings) {
+      bySeverity[finding.severity] = (bySeverity[finding.severity] ?? 0) + 1
+      byStatus[finding.status] = (byStatus[finding.status] ?? 0) + 1
+      byTarget.set(finding.repository, (byTarget.get(finding.repository) ?? 0) + 1)
+    }
+    const body: FindingSummary = {
+      total: findings.length,
+      by_severity: bySeverity,
+      by_status: byStatus,
+      by_target: [...byTarget].map(([target_id, count]) => ({ target_id, count })),
+    }
+    return HttpResponse.json(body)
+  }),
+
   http.get('*/api/v1/findings/:findingId', ({ params }) => {
     const finding = findFinding(params.findingId)
     return finding ? HttpResponse.json(finding) : detail(404, 'Finding not found')

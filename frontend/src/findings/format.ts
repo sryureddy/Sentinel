@@ -50,3 +50,18 @@ export function formatDate(iso: string): string {
   const date = new Date(iso)
   return Number.isNaN(date.getTime()) ? '—' : dateFormatter.format(date)
 }
+
+/** Solid fills for chart bars, matching the badge colors in both themes. */
+export const SEVERITY_BAR_CLASSES: Record<Severity, string> = {
+  critical: 'bg-red-500 dark:bg-red-400',
+  high: 'bg-orange-500 dark:bg-orange-400',
+  medium: 'bg-amber-400 dark:bg-amber-300',
+  low: 'bg-slate-400 dark:bg-slate-500',
+}
+
+export const STATUS_BAR_CLASSES: Record<FindingStatus, string> = {
+  discovered: 'bg-sky-500 dark:bg-sky-400',
+  confirmed: 'bg-violet-500 dark:bg-violet-400',
+  false_positive: 'bg-slate-400 dark:bg-slate-500',
+  remediated: 'bg-emerald-500 dark:bg-emerald-400',
+}
