@@ -3,7 +3,13 @@
  * calling the client directly, so caching, invalidation and errors behave the same
  * everywhere. Failed calls reject with an `ApiError`.
  */
-import { useMutation, useQuery, useQueryClient, type UseQueryOptions } from '@tanstack/react-query'
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type UseQueryOptions,
+} from '@tanstack/react-query'
 
 import { api, unwrap } from './client.ts'
 import type { ApiError } from './errors.ts'
@@ -104,6 +110,31 @@ export function useFindingSummary(options: QueryOptions<FindingSummary> = {}) {
     queryKey: queryKeys.findings.summary(),
     queryFn: ({ signal }) => unwrap(api.GET('/api/v1/findings/summary', { signal })),
     ...options,
+  })
+}
+
+export type FindingCountParams = Omit<FindingListParams, 'limit' | 'offset'>
+
+/**
+ * Server-side counts of findings matching each filter set. Each query asks for one item and
+ * reads the list's `total`, so the counting happens in the database, not the browser.
+ */
+export function useFindingCounts(filters: readonly FindingCountParams[]) {
+  return useQueries({
+    queries: filters.map((params) => {
+      const query: FindingListParams = { ...params, limit: 1, offset: 0 }
+      return {
+        queryKey: queryKeys.findings.list(query),
+        queryFn: ({ signal }: { signal: AbortSignal }) =>
+          unwrap(api.GET('/api/v1/findings', { params: { query }, signal })),
+      }
+    }),
+    combine: (results) => ({
+      totals: results.map((result) => result.data?.total),
+      isPending: results.some((result) => result.isPending),
+      isError: results.some((result) => result.isError),
+      refetch: () => Promise.all(results.map((result) => result.refetch())),
+    }),
   })
 }
 

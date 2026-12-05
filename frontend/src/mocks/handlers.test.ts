@@ -33,6 +33,20 @@ describe('mock findings API', () => {
     expect(body.items).toHaveLength(2)
   })
 
+  it('summarizes every severity and status, optionally for one target', async () => {
+    const all = await get('/findings/summary')
+    expect(all.status).toBe(200)
+    expect(all.body.total).toBe(7)
+
+    const { body } = await get('/findings/summary?target_id=infra-terraform')
+    expect(body).toEqual({
+      total: 3,
+      by_severity: { critical: 1, high: 1, medium: 0, low: 1 },
+      by_status: { discovered: 1, confirmed: 0, false_positive: 1, remediated: 1 },
+      by_target: [{ target_id: 'infra-terraform', count: 3 }],
+    })
+  })
+
   it('filters by repository and status', async () => {
     const { body } = await get('/findings?repository=infra-terraform&status=discovered')
 
