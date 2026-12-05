@@ -75,12 +75,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
+/** Pydantic prefixes custom errors with "Value error, "; show users just the sentence. */
+function cleanMessage(message: string): string {
+  const text = message.replace(/^Value error,\s*/, '')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 function parseFieldErrors(detail: unknown[]): FieldError[] {
   return detail.flatMap((item) => {
     if (!isRecord(item) || typeof item.msg !== 'string' || !Array.isArray(item.loc)) return []
     const path = item.loc.map(String)
     const field = (LOCATION_PREFIXES.has(path[0] ?? '') ? path.slice(1) : path).join('.')
-    return [{ field, message: item.msg }]
+    return [{ field, message: cleanMessage(item.msg) }]
   })
 }
 
