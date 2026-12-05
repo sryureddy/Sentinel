@@ -34,11 +34,15 @@ import {
   requiredPermission,
   userForRequest,
 } from './auth.ts'
+import {
+  validateBranch,
+  validateRepositoryLocation,
+  validateTargetId,
+} from '../targets/validation.ts'
 import { db, nextUuid } from './data.ts'
 import { ALLOWED_TRANSITIONS } from './lifecycle.ts'
 
 const MAX_LIMIT = 200
-const TARGET_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
 const PROVIDERS = new Set(['github', 'gitlab', 'bitbucket', 'generic_git'])
 const EXPOSURES = new Set(['local', 'internal', 'public'])
 /** Polls after which a newly started mock scan reports running, then completed. */
@@ -322,35 +326,44 @@ export const handlers = [
   }),
 
   http.post('*/api/v1/targets', async ({ request }) => {
-    const input = (await request.json()) as Partial<RepositoryTarget>
+    const input = (await request.json()) as Record<string, unknown>
+    const text = (key: string) => (typeof input[key] === 'string' ? input[key].trim() : '')
     const errors: { loc: Loc; msg: string }[] = []
-    if (typeof input.id !== 'string' || !TARGET_ID_PATTERN.test(input.id)) {
-      errors.push({ loc: ['body', 'id'], msg: 'Value error, invalid target id' })
+    const add = (field: string, message: string | undefined) => {
+      if (message !== undefined)
+        errors.push({ loc: ['body', field], msg: `Value error, ${message}` })
     }
-    if (typeof input.provider !== 'string' || !PROVIDERS.has(input.provider)) {
+    add('id', validateTargetId(text('id')))
+    if (!PROVIDERS.has(text('provider'))) {
       errors.push({ loc: ['body', 'provider'], msg: 'Input should be a supported provider' })
     }
-    if (typeof input.url !== 'string' || input.url.trim() === '') {
-      errors.push({ loc: ['body', 'url'], msg: 'Field required' })
-    } else if (/^https?:\/\/[^/]*@/i.test(input.url)) {
-      errors.push({
-        loc: ['body', 'url'],
-        msg: 'Value error, repository URL must not contain credentials',
-      })
+    add('url', validateRepositoryLocation(text('url')))
+    if (input.default_branch !== undefined && input.default_branch !== null) {
+      add(
+        'default_branch',
+        validateBranch(text('default_branch')) ??
+          (text('default_branch') === '' ? 'default branch must not be empty' : undefined),
+      )
     }
+    const extra = Object.keys(input).filter(
+      (key) => !['id', 'provider', 'url', 'default_branch'].includes(key),
+    )
+    for (const key of extra)
+      errors.push({ loc: ['body', key], msg: 'Extra inputs are not permitted' })
     if (errors.length > 0) return validationError(errors)
 
-    const target = input as RepositoryTarget
-    if (db.targets.some((t) => t.id === target.id)) return detail(409, 'Target already exists')
-
     const created: RepositoryTarget = {
-      id: target.id,
-      provider: target.provider,
-      url: target.url,
-      default_branch: target.default_branch ?? null,
+      id: text('id'),
+      provider: text('provider') as RepositoryTarget['provider'],
+      url: text('url'),
+      default_branch: text('default_branch') === '' ? null : text('default_branch'),
     }
+    if (db.targets.some((t) => t.id === created.id)) return detail(409, 'Target already exists')
     db.targets.push(created)
-    return HttpResponse.json(created, { status: 201 })
+    return HttpResponse.json(created, {
+      status: 201,
+      headers: { Location: `/api/v1/targets/${created.id}` },
+    })
   }),
 
   http.get('*/api/v1/targets/:targetId', ({ params }) => {
